@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Montage: how few electrodes does a BCI need?</title>
+  <meta name="description" content="Add or remove EEG electrodes on 106 real people and watch a motor-imagery decoder retrain in your browser.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='12' fill='none' stroke='%2315191d' stroke-width='2'/%3E%3Ccircle cx='11' cy='17' r='2.6' fill='%23d0602a'/%3E%3Ccircle cx='21' cy='17' r='2.6' fill='%231279a8'/%3E%3Ccircle cx='16' cy='17' r='2' fill='%2315191d'/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="masthead">
+    <a class="wordmark" href="#top">Montage</a>
+    <nav>
+      <a href="#bench">Workbench</a>
+      <a href="#signal">The signal</a>
+      <a href="#people">106 people</a>
+      <a href="#method">Method</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-text">
+        <p class="kicker">An electrode budget for brain&ndash;computer interfaces</p>
+        <h1>Imagine squeezing your right hand. Your left motor cortex goes quiet. <em>How many electrodes does it take to notice?</em></h1>
+        <p class="lede">Rehab BCIs for stroke and paralysis decode that quieting. Clinical rigs use 16&ndash;64 gel electrodes and a technician; every electrode you can drop makes the headset cheaper and quicker to put on at home. Montage lets you drop them yourself, on EEG from 106 real people, and watch the decoder retrain in your browser.</p>
+        <div class="hero-stats" id="hero-stats"></div>
+      </div>
+      <figure class="hero-head">
+        <svg id="hero-svg" viewBox="-1.4 -1.4 2.8 2.8" aria-label="64-electrode cap layout"></svg>
+        <figcaption>64-channel 10-10 cap used to record the data. Highlighted: the 8 sites that held up best across people.</figcaption>
+      </figure>
+    </section>
+
+    <section id="bench" class="bench">
+      <div class="section-head">
+        <span class="sec-no">01</span>
+        <h2>Workbench</h2>
+        <p>Click electrodes to add or remove them. Every change retrains a filter-bank CSP + LDA decoder from scratch on this person's trials and scores it with 5-fold cross-validation.</p>
+      </div>
+
+      <div class="bench-grid">
+        <aside class="controls">
+          <div class="ctl">
+            <label class="ctl-label" for="subj">Person</label>
+            <div class="subj-row">
+              <button class="icon-btn" id="subj-prev" aria-label="Previous person">&larr;</button>
+              <select id="subj"></select>
+              <button class="icon-btn" id="subj-next" aria-label="Next person">&rarr;</button>
+            </div>
+            <div class="chips" id="featured"></div>
+          </div>
+          <div class="ctl">
+            <span class="ctl-label">Imagined movement</span>
+            <div class="seg" id="task-seg" role="radiogroup">
+              <button data-task="lr" role="radio">Left vs right hand</button>
+              <button data-task="hf" role="radio">Hands vs feet</button>
+            </div>
+          </div>
+          <div class="ctl">
+            <span class="ctl-label">Start from a layout</span>
+            <div class="presets" id="presets"></div>
+          </div>
+          <div class="ctl fit">
+            <span class="ctl-label">Fit electrodes to this person</span>
+            <p class="ctl-note">Greedy search picks one electrode at a time using runs 1&ndash;2 only, then tests on run 3, which it never saw.</p>
+            <div class="fit-row">
+              <label for="fit-k">Budget</label>
+              <input type="range" id="fit-k" min="2" max="12" value="6">
+              <output id="fit-k-out">6</output>
+            </div>
+            <label class="check"><input type="checkbox" id="fit-motor"> Only sensorimotor sites (FC/C/CP rows)</label>
+            <button class="primary" id="fit-run">Run electrode fitting</button>
+            <ol class="fit-log" id="fit-log"></ol>
+          </div>
+        </aside>
+
+        <div class="cap">
+          <div class="layer-tabs" id="layer-tabs">
+            <button data-layer="erd">Mu-rhythm change</button>
+            <button data-layer="pattern">What the decoder uses</button>
+            <button data-layer="none">Plain cap</button>
+          </div>
+          <div class="cap-stage">
+            <canvas id="cap-canvas" width="1040" height="1040"></canvas>
+            <svg id="cap-svg" viewBox="-1.42 -1.42 2.84 2.84"></svg>
+            <div class="cap-tip" id="cap-tip" hidden></div>
+          </div>
+          <div class="cap-legend" id="cap-legend"></div>
+        </div>
+
+        <div class="readout">
+          <div class="acc-block">
+            <span class="ctl-label">Cross-validated accuracy</span>
+            <div class="acc-num"><span id="acc">&ndash;</span><span class="pct">%</span></div>
+            <div class="acc-meta" id="acc-meta"></div>
+            <div class="acc-bar" id="acc-bar"></div>
+          </div>
+          <div class="trials">
+            <span class="ctl-label">Every trial, out-of-fold decoder output</span>
+            <svg id="trial-svg" viewBox="0 0 360 150"></svg>
+            <div class="trial-legend" id="trial-legend"></div>
+          </div>
+          <div class="notebook">
+            <span class="ctl-label">Lab notebook</span>
+            <ol id="notebook"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="signal" class="signal">
+      <div class="section-head">
+        <span class="sec-no">02</span>
+        <h2>The signal the decoder is chasing</h2>
+        <p>Over the motor cortex the 8&ndash;13 Hz mu rhythm idles at rest. Imagining a movement suppresses it on the opposite side of the head (event-related desynchronization, ERD). Below is this person's average change in band power relative to the second before the cue.</p>
+      </div>
+      <div class="signal-grid">
+        <div class="movie">
+          <div class="movie-maps">
+            <figure><canvas id="erd-a" width="520" height="520"></canvas><svg class="overlay" id="erd-a-svg" viewBox="-1.42 -1.42 2.84 2.84"></svg><figcaption id="erd-a-cap"></figcaption></figure>
+            <figure><canvas id="erd-b" width="520" height="520"></canvas><svg class="overlay" id="erd-b-svg" viewBox="-1.42 -1.42 2.84 2.84"></svg><figcaption id="erd-b-cap"></figcaption></figure>
+          </div>
+          <div class="scrub">
+            <button class="icon-btn" id="play" aria-label="Play">&#9654;</button>
+            <input type="range" id="tbin" min="0" max="19" value="10">
+            <output id="tbin-out"></output>
+            <div class="seg small" id="band-seg">
+              <button data-band="0">Mu 8&ndash;13 Hz</button>
+              <button data-band="1">Beta 13&ndash;30 Hz</button>
+            </div>
+          </div>
+          <div class="div-legend" id="erd-legend"></div>
+        </div>
+        <div class="traces">
+          <div class="trace-head"><span class="ctl-label">Time course at</span> <select id="trace-ch"></select></div>
+          <svg id="erd-trace" viewBox="0 0 520 220"></svg>
+          <div class="trace-head"><span class="ctl-label">Power spectrum at the same site, 0.5&ndash;3 s after cue</span></div>
+          <svg id="psd-trace" viewBox="0 0 520 220"></svg>
+        </div>
+      </div>
+    </section>
+
+    <section id="people" class="people">
+      <div class="section-head">
+        <span class="sec-no">03</span>
+        <h2>What 106 people say about electrode budgets</h2>
+        <p>Each point is mean 5-fold accuracy across 106 people. The best montage at each size was chosen on half the people and scored on the other half, then swapped, so the line is not graded on the people it was tuned on.</p>
+      </div>
+      <div class="seg" id="pop-task-seg">
+        <button data-task="lr">Left vs right hand</button>
+        <button data-task="hf">Hands vs feet</button>
+      </div>
+      <div class="people-grid">
+        <figure class="pop-chart">
+          <svg id="pop-svg" viewBox="0 0 760 440"></svg>
+          <div class="cap-tip" id="pop-tip" hidden></div>
+          <figcaption id="pop-cap"></figcaption>
+          <details class="table-view"><summary>Show as table</summary><div id="pop-table"></div></details>
+        </figure>
+        <div class="pop-side">
+          <div class="pop-order">
+            <span class="ctl-label">Electrodes in the order the search added them (all 106 people)</span>
+            <ol id="pop-order"></ol>
+          </div>
+          <figure class="pick-map">
+            <div class="pick-stage"><canvas id="pick-canvas" width="520" height="520"></canvas><svg class="overlay" id="pick-svg" viewBox="-1.42 -1.42 2.84 2.84"></svg></div>
+            <figcaption>How often each site landed in a person's own best-8 montage. Darker red is more often.</figcaption>
+          </figure>
+          <div class="personal" id="personal"></div>
+        </div>
+      </div>
+      <div class="finding" id="finding"></div>
+    </section>
+
+    <section id="method" class="method">
+      <div class="section-head">
+        <span class="sec-no">04</span>
+        <h2>Method, and what this does not show</h2>
+      </div>
+      <div class="method-cols">
+        <div>
+          <h3>Data</h3>
+          <p>PhysioNet EEG Motor Movement/Imagery Dataset (Schalk et al., 2004; Goldberger et al., 2000): 109 volunteers, 64 electrodes, 160 Hz, BCI2000. Three subjects recorded at 128 Hz were dropped, leaving 106. For each task we use the three imagery runs (about 45 cued trials, roughly 4 s each).</p>
+          <h3>Features</h3>
+          <p>Each run is band-pass filtered (4th-order Butterworth, zero phase) into mu 8&ndash;13 Hz and beta 13&ndash;30 Hz. For every trial we keep the 64&times;64 covariance of the 0.5&ndash;3.0 s window. Because a covariance restricted to some electrodes is just a sub-block of the full matrix, removing an electrode is exact: nothing is re-recorded or re-filtered. No common-average reference is applied, since that would quietly leak information from electrodes you removed.</p>
+          <h3>Decoder</h3>
+          <p>Common spatial patterns per band (3 filters from each end of the generalized eigen-spectrum, small diagonal loading), log-variance features, then linear discriminant analysis with shrinkage. Written twice, in Python and in plain JavaScript, and checked to give identical cross-validated accuracies.</p>
+        </div>
+        <div>
+          <h3>Search</h3>
+          <p>Population montages: greedy forward selection maximizing mean cross-validated accuracy, chosen on one half of the people and scored on the other. Personal fitting: the same search scored only on a person's first two runs, then tested on their third run.</p>
+          <h3>Limits</h3>
+          <ul>
+            <li>This is cued, offline imagery from mostly untrained volunteers. Online BCI use with feedback usually performs better over sessions.</li>
+            <li>In the left/right task the cue appears on the left or right of the screen, so occipital electrodes can pick up shifts of visual attention rather than motor imagery. Section 03 shows this happening and lets you rule those sites out.</li>
+            <li>No artifact rejection. Frontal sites (Fp1, Fp2) are dominated by eye blinks and eye movements.</li>
+            <li>Consumer layouts are approximations on a research cap (e.g. Muse's TP9/TP10 are mapped to T9/T10), not the real devices and their dry electrodes.</li>
+          </ul>
+          <h3>Credits</h3>
+          <p>Data: PhysioNet EEGMMIDB (ODC-By). Electrode coordinates: MNE-Python standard_1005 montage. Fonts: Instrument Serif, IBM Plex. Code written with help from an AI coding assistant (Claude); the analysis choices and checks are described above.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot">Montage &middot; NeuroAI Hackathon 2026 &middot; everything on this page runs in your browser</footer>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
