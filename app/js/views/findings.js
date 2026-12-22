@@ -4,6 +4,7 @@ import { drawTopo } from "../topo.js";
 import { el, scale, endLabels } from "../charts.js";
 import { drawHeadOutline, VIEWBOX } from "../cap.js";
 import { $, $$, pct, esc, setParams } from "../app.js";
+import { term } from "../terms.js";
 
 export const title = "Findings";
 const VISUAL = /^(O|PO|Iz)/;
@@ -17,10 +18,9 @@ export async function mount(root, { params }) {
   const D = { eegmmidb: { M: Me, SUM: Se }, bnci2a: { M: Mb, SUM: Sb } };
 
   root.innerHTML = `
-  <section class="page-head">
-    <p class="kicker">Findings &middot; ${Me.subjects.length + Mb.subjects.length} people, two labs</p>
-    <h1>What the data says about electrode budgets</h1>
-    <p class="lede">Every number below is mean cross-validated accuracy. Best montages are chosen on half the people and scored on the other half, then swapped, so no line is graded on the people it was tuned on.</p>
+  <section class="answer-head">
+    <h1 id="answer"></h1>
+    <p>Mean ${term("cross-validation", "cross-validation")} accuracy. Best montages are chosen on half the people and scored on the other half, then swapped, so every line is ${term("held-out")}: graded on people it was not tuned on.</p>
   </section>
   <section>
     <div class="toolbar">
@@ -132,6 +132,8 @@ function renderChart(root, M, T, S) {
     gg.addEventListener("pointerleave", () => (tip.hidden = true)); gg.addEventListener("blur", () => (tip.hidden = true));
   }
   const best8 = T.heldout_curve[7];
+  const rnd8 = T.random[7].mean;
+  $("#answer", root).innerHTML = `Eight electrodes in the right places score <em>${pct(best8)}%</em>. All ${nch} score ${pct(T.full64)}%. Eight at random, ${pct(rnd8)}%.`;
   const cy = T.layouts.find((l) => l.key === "cyton8");
   $("#pop-cap", root).textContent = `Diamonds: common layouts placed on the same cap${S.ds === "bnci2a" ? " (only the ones this 22-channel cap can represent)" : ""}. Grey band: 10th to 90th percentile of 20 random montages per size. With 8 electrodes the held-out best sites reach ${pct(best8, 1)}%${cy ? ` against ${pct(cy.mean, 1)}% for the Cyton default layout` : ""} and ${pct(T.full64, 1)}% for all ${nch}.`;
   const hasM = !!T.motor_heldout_curve;
@@ -179,6 +181,29 @@ function renderFindings(root, D, CMP) {
     <p>Tested on held-out data, 8 sites picked per person score ${pct(L.personal8.personal_mean, 1)}% vs ${pct(L.personal8.population_mean, 1)}% for one shared montage on EEGMMIDB, and ${pct(B.personal8.personal_mean, 1)}% vs ${pct(B.personal8.population_mean, 1)}% on BCI IV 2a (trained on day 1, tested on day 2). Start a new user from a population montage; don't search per person on a short calibration.</p></div></article>
   <article class="finding"><span class="tag">Finding 4</span><div><h3>A sensorimotor montage found on one lab's data works on another's.</h3>
     <p>The EEGMMIDB motor-only order, applied unchanged to BCI IV 2a, reaches ${pct(t[5], 1)}% with 6 electrodes against ${pct(B.heldout_curve[5], 1)}% for 2a's own held-out best 6 and ${pct(B.full64, 1)}% for all 22. For hands vs feet the numbers are ${pct(CMP.hf["eegmmidb_motor_order_on_bnci2a"].curve[7], 1)}%, ${pct(Bh.heldout_curve[7], 1)}% and ${pct(Bh.full64, 1)}% at 8 electrodes. Different amplifiers, different country, different cue design.</p></div></article>`;
+  // A small scalp beside each finding, lit with the sites it talks about.
+  const Me = D.eegmmidb.M, Mb = D.bnci2a.M;
+  const figs = [
+    [Me, L.greedy_order.slice(0, 8), [], "Best 8 on EEGMMIDB"],
+    [Me, L.greedy_order.slice(0, 8).filter((n) => !VISUAL.test(n)), vis, "Same 8; orange = visual cortex"],
+    [Me, L.motor_order.slice(0, 8), [], "One shared sensorimotor 8"],
+    [Mb, L.motor_order.filter((n) => Mb.channels.includes(n)).slice(0, 6), [], "EEGMMIDB order on the 22-site 2a cap"],
+  ];
+  $$(".finding", root).forEach((art, i) => {
+    const [M, lit, warn, cap] = figs[i];
+    const fig = document.createElement("figure");
+    fig.className = "finding-fig";
+    fig.innerHTML = `<svg viewBox="${VIEWBOX}" aria-hidden="true"></svg><figcaption>${esc(cap)}</figcaption>`;
+    const svg = fig.querySelector("svg");
+    drawHeadOutline(svg, { w: 0.018 });
+    M.channels.forEach((n, j) => {
+      const [x, y] = M.xy[j];
+      const on = lit.includes(n), bad = warn.includes(n);
+      el("circle", { cx: x, cy: -y, r: on || bad ? 0.07 : 0.026, fill: bad ? "var(--b)" : on ? "var(--sig)" : "rgba(236,238,237,.3)" }, svg);
+      if (on || bad) el("text", { x, y: -y - 0.11, "text-anchor": "middle", class: "ff-nm" }, svg).textContent = n;
+    });
+    art.appendChild(fig);
+  });
 }
 
 function renderTransfer(root, D, CMP, task) {

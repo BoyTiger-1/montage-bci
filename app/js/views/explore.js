@@ -4,6 +4,7 @@ import { drawTopo } from "../topo.js";
 import { el, scale, lineChart } from "../charts.js";
 import { buildCap, markSelection, rampLegend, overlayDots, VIEWBOX } from "../cap.js";
 import { call, $, $$, pct, esc, setParams, copyText, toast, go } from "../app.js";
+import { term } from "../terms.js";
 import { getProject, getBlob } from "../store.js";
 import { taskFromJSON } from "../store.js";
 
@@ -56,10 +57,9 @@ export async function mount(root, { params }) {
   let [A, B] = taskNames[S.task];
 
   root.innerHTML = `
-  <section class="page-head">
-    <p class="kicker">${S.user ? "Your recording" : "Atlas"} &middot; ${S.user ? esc(S.user.proj.name) : esc(M.title)}</p>
-    <h1>${S.user ? "Your recording on the workbench" : "Workbench"}</h1>
-    <p class="lede">Click electrodes to add or remove them. Every change retrains a filter-bank CSP + LDA decoder from scratch on this person's trials and scores it with 5-fold cross-validation.</p>
+  <section class="page-head stack">
+    <h1>${S.user ? esc(S.user.proj.name) : "Atlas"}</h1>
+    <p class="lede">Click electrodes to add or remove them. Each change retrains the ${term("decoder")} (${term("CSP", "CSP")} plus ${term("LDA", "LDA")}) on ${S.user ? "your" : "this person's"} trials and scores it with ${term("cross-validation")}.</p>
   </section>
   <section class="bench">
     <div class="bench-grid">

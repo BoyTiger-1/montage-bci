@@ -3,6 +3,9 @@ import { loadSites, loadSummary } from "../data.js";
 import { guessSite } from "../pipeline.js";
 import { call, $, $$, esc, toast, go, getSettings } from "../app.js";
 import { saveProject, putBlob, uid, taskToJSON } from "../store.js";
+import { drawHeadOutline, VIEWBOX } from "../cap.js";
+import { el } from "../charts.js";
+import { term } from "../terms.js";
 
 export const title = "Analyze a recording";
 const SAMPLE = ["S007R04.edf", "S007R08.edf", "S007R12.edf"];
@@ -19,11 +22,15 @@ export async function mount(root) {
   const S = { files: [], parsed: null, chanRows: [], events: {}, classNames: ["Left hand", "Right hand"], sample: false, busy: false };
 
   root.innerHTML = `
-  <section class="page-head">
-    <p class="kicker">Analyze a recording</p>
-    <h1>Bring your own EEG. Get an electrode budget.</h1>
-    <p class="lede">Load a cued motor-imagery recording. Montage filters it, cuts it into trials, trains the same decoder as the atlas and searches for the smallest electrode set that keeps its accuracy. Files are read in this browser and never uploaded anywhere.</p>
+  <section class="tool-head">
+    <h1>Analyze a recording</h1>
+    <p>Load a cued ${term("motor imagery")} session. Montage cuts it into trials, trains a ${term("decoder")}, and finds the smallest set of electrodes that keeps its accuracy: your ${term("electrode budget")}. Files stay in this browser.</p>
   </section>
+  <div class="analyze-grid">
+  <aside class="analyze-head scalp-main" aria-live="polite">
+    <svg id="ahead" aria-label="Your recording's electrodes on the head"></svg>
+    <p class="analyze-cap" id="acap">Your channels will light up here once a file is loaded.</p>
+  </aside>
   <section class="wizard">
     <ol class="steps" id="steps">
       <li data-step="1" class="on">Import</li><li data-step="2">Channels</li><li data-step="3">Events</li><li data-step="4">Run</li>
@@ -47,7 +54,24 @@ export async function mount(root) {
     <div class="panel" id="p-channels" hidden></div>
     <div class="panel" id="p-events" hidden></div>
     <div class="panel" id="p-run" hidden></div>
-  </section>`;
+  </section>
+  </div>`;
+  const SHOWN = Object.keys(sites).filter((n) => /^(Fp|AF|F|FT|FC|T|C|TP|CP|P|PO|O|Iz)[0-9z]*$/.test(n) && sites[n] && Math.hypot(...sites[n]) < 1.12);
+  function drawHead() {
+    const svg = $("#ahead", root);
+    svg.innerHTML = ""; svg.setAttribute("viewBox", VIEWBOX);
+    drawHeadOutline(svg, { w: 0.012 });
+    const used = new Map(S.chanRows.filter((r) => r.site).map((r) => [r.site, r.use]));
+    for (const n of SHOWN) if (!used.has(n)) el("circle", { cx: sites[n][0], cy: -sites[n][1], r: 0.016, fill: "rgba(236,238,237,.22)" }, svg);
+    for (const [n, on] of used) {
+      const [x, y] = sites[n];
+      el("circle", { cx: x, cy: -y, r: 0.045, fill: on ? "var(--sig)" : "transparent", stroke: on ? "var(--paper)" : "rgba(236,238,237,.5)", "stroke-width": 0.012 }, svg);
+      el("text", { x, y: -y - 0.065, "text-anchor": "middle", style: `font:500 .05px var(--mono);fill:${on ? "var(--ink)" : "var(--ink-3)"}` }, svg).textContent = n;
+    }
+    const nUse = S.chanRows.filter((r) => r.use).length, nSite = S.chanRows.filter((r) => r.site && r.use).length;
+    $("#acap", root).textContent = S.chanRows.length ? `${nUse} channels in use, ${nSite} placed on the head. Lit electrodes go into the search.` : "Your channels will light up here once a file is loaded.";
+  }
+  drawHead();
 
   const step = (n) => $$("#steps li", root).forEach((li) => { li.classList.toggle("on", +li.dataset.step <= n); li.classList.toggle("now", +li.dataset.step === n); });
   const showErr = (msg) => { const e = $("#import-err", root); e.hidden = !msg; e.textContent = msg || ""; };
@@ -153,7 +177,7 @@ export async function mount(root) {
           <input list="site-list" data-site="${r.i}" value="${esc(r.site || "")}" placeholder="site, e.g. C3" aria-label="Electrode site for ${esc(r.label)}">
         </div>`).join("")}</div>
       <datalist id="site-list">${Object.keys(sites).map((n) => `<option value="${n}">`).join("")}</datalist>`;
-    const count = () => ($("#c-count", p).textContent = `${S.chanRows.filter((r) => r.use).length} channels selected`);
+    const count = () => { $("#c-count", p).textContent = `${S.chanRows.filter((r) => r.use).length} channels selected`; drawHead(); };
     $$("[data-use]", p).forEach((c) => c.addEventListener("change", () => { S.chanRows[+c.dataset.use].use = c.checked; count(); }));
     $$("[data-site]", p).forEach((inp) => inp.addEventListener("change", () => {
       const r = S.chanRows[+inp.dataset.site];
@@ -161,6 +185,7 @@ export async function mount(root) {
       r.site = v ? guessSite(v, sites) : null;
       inp.value = r.site || v;
       inp.closest(".chan-row").classList.toggle("unmatched", !r.site);
+      drawHead();
       if (v && !r.site) toast(`"${v}" is not a 10-05 site name`, "error");
     }));
     $("#c-all", p).onclick = () => { S.chanRows.forEach((r) => (r.use = true)); $$("[data-use]", p).forEach((c) => (c.checked = true)); count(); };

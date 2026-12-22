@@ -52,10 +52,9 @@ export async function mount(root, { params }) {
   const fromAnalyses = (await listProjects()).filter((p) => p.type === "analysis");
 
   root.innerHTML = `
-  <section class="page-head no-print">
-    <p class="kicker">Headset designer</p>
-    <h1>Wire a headset you can defend.</h1>
-    <p class="lede">Pick a board, place its electrodes, and see how that exact montage scores on real people before you buy gel. Export a printable placement sheet, an OpenBCI channel map and ready-to-run Python.</p>
+  <section class="page-head stack no-print">
+    <h1>Headset designer</h1>
+    <p class="lede">Pick a board, click where its electrodes go, and see how that exact ${term("montage")} scores on 106 real people before you buy gel. Then print a placement guide measured to one head.</p>
   </section>
   <section class="design no-print">
     <div class="design-grid">

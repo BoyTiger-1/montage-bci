@@ -129,3 +129,9 @@ const legacy = new URLSearchParams(location.search);
 if (!location.hash && legacy.get("s")) location.hash = `#/explore?ds=eegmmidb&s=${legacy.get("s")}&task=${legacy.get("task") || "lr"}`;
 render();
 export { getSettings, setSettings };
+
+// Keep plain-word definitions on screen: open them leftwards near the right edge.
+for (const ev of ["mouseover", "focusin"]) document.addEventListener(ev, (e) => {
+  const t = e.target.closest?.(".term");
+  if (t) t.classList.toggle("flip", t.getBoundingClientRect().left + 330 > innerWidth);
+});
