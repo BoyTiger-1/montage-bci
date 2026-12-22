@@ -795,3 +795,13 @@ html { overflow-x: clip; }
   .finding { grid-template-columns: minmax(0, 1fr); }
   .finding-fig { width: min(220px, 60%); }
 }
+@media (max-width: 820px) {
+  .analyze-head { order: 2; }
+  .analyze-head svg { max-width: 260px; }
+  .pop-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .pop-scroll #pop-svg { min-width: 640px; }
+}
+#pop-svg text { font-size: 14px; }
+#pop-svg text.lab { font-size: 13.5px !important; }
+.pipe-ax { font-size: 14.5px; }
+.pipe-lab { font-size: 15px; }

@@ -29,7 +29,7 @@ export async function mount(root, { params }) {
     </div>
     <div class="people-grid">
       <figure class="pop-chart">
-        <svg id="pop-svg" viewBox="0 0 760 440" role="img"></svg>
+        <div class="pop-scroll"><svg id="pop-svg" viewBox="0 0 760 440" role="img"></svg></div>
         <div class="cap-tip" id="pop-tip" hidden></div>
         <figcaption id="pop-cap"></figcaption>
         <details class="table-view"><summary>Show as table</summary><div id="pop-table"></div></details>
