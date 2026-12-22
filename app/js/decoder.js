@@ -3,7 +3,6 @@
 import { cholesky, invLower, eigSym, solveSPD, inverse } from "./linalg.js";
 
 export const N_FILT = 6, CSP_REG = 0.01, LDA_SHRINK = 0.1, N_FOLDS = 5;
-const NCH = 64, NB = 2;
 
 export function filterOrder(k, n = N_FILT) {
   const out = [];
@@ -18,7 +17,7 @@ export function filterOrder(k, n = N_FILT) {
 
 // Extract k x k sub-covariances for the chosen channels: returns [band][trial] -> Float64Array(k*k)
 export function subCovs(task, chans) {
-  const k = chans.length, n = task.n, res = [];
+  const k = chans.length, n = task.n, res = [], NCH = task.nch, NB = task.nb ?? 2;
   for (let b = 0; b < NB; b++) {
     const arr = [];
     for (let t = 0; t < n; t++) {
@@ -122,7 +121,7 @@ function ldaFit(X, y) {
 
 export function fitPredict(sub, labels, tr, te, k) {
   const Ftr = tr.map(() => []), Fte = te.map(() => []);
-  for (let b = 0; b < NB; b++) {
+  for (let b = 0; b < sub.length; b++) {
     const { W, pick } = cspFit(sub[b], labels, tr, k);
     tr.forEach((t, i) => Ftr[i].push(...cspFeat(sub[b][t], W, pick, k)));
     te.forEach((t, i) => Fte[i].push(...cspFeat(sub[b][t], W, pick, k)));

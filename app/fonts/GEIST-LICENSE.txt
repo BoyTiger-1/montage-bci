@@ -1,0 +1,2 @@
+Geist (c) 2024 Vercel, in collaboration with basement.studio. SIL Open Font License 1.1.
+https://github.com/vercel/geist-font

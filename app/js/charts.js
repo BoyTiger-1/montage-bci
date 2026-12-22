@@ -40,7 +40,7 @@ export function lineChart(svg, { x, series, yLabel, xLabel, xFmt = (v) => v, yFm
   if (xLabel) el("text", { x: W - m.r, y: H + 12, "text-anchor": "end" }, g).textContent = xLabel;
   if (yLabel) el("text", { x: m.l - 40, y: m.t - 2, "text-anchor": "start" }, g).textContent = yLabel;
   if (shade) {
-    const r = el("rect", { x: sx(shade[0]), width: sx(shade[1]) - sx(shade[0]), y: m.t, height: H - m.b - m.t, fill: "rgba(21,25,29,0.05)" }, svg);
+    const r = el("rect", { x: sx(shade[0]), width: sx(shade[1]) - sx(shade[0]), y: m.t, height: H - m.b - m.t, fill: "rgba(236,238,237,0.05)" }, svg);
     if (shade[2]) el("text", { x: sx(shade[0]) + 4, y: m.t + 11, class: "lab", style: "font-size:10.5px" }, svg).textContent = shade[2];
     r.setAttribute("pointer-events", "none");
   }
@@ -82,4 +82,21 @@ export function lineChart(svg, { x, series, yLabel, xLabel, xFmt = (v) => v, yFm
   hit.addEventListener("pointerleave", () => {
     cross.setAttribute("opacity", 0); tip.setAttribute("opacity", 0); dots.forEach((d) => d.setAttribute("opacity", 0));
   });
+}
+
+/**
+ * Direct end labels in a right-hand column that never overlap.
+ * items: [{name, color, dash, x, y}] where (x, y) is the series end point.
+ */
+export function endLabels(svg, items, { x, top, bottom, gap = 14, size = 11 }) {
+  const labs = items.map((it) => ({ ...it, ly: it.y })).sort((a, b) => a.ly - b.ly);
+  for (let i = 1; i < labs.length; i++) labs[i].ly = Math.max(labs[i].ly, labs[i - 1].ly + gap);
+  const over = labs.length ? labs[labs.length - 1].ly - bottom : 0;
+  if (over > 0) labs.forEach((l) => (l.ly -= over));
+  if (labs.length && labs[0].ly < top) { labs[0].ly = top; for (let i = 1; i < labs.length; i++) labs[i].ly = Math.max(labs[i].ly, labs[i - 1].ly + gap); }
+  for (const l of labs) {
+    if (l.x !== undefined && Math.abs(l.x - x) > 2 || Math.abs(l.ly - l.y) > 1) el("path", { d: `M${l.x + 3},${l.y}L${x - 3},${l.ly}`, stroke: l.color, "stroke-width": 0.75, fill: "none", opacity: 0.45 }, svg);
+    if (l.swatch !== false) el("line", { x1: x, x2: x + 14, y1: l.ly, y2: l.ly, stroke: l.color, "stroke-width": 2, "stroke-dasharray": l.dash }, svg);
+    el("text", { x: x + (l.swatch === false ? 0 : 19), y: l.ly + 4, class: l.cls || "lab strong", style: `font-size:${size}px` }, svg).textContent = l.name;
+  }
 }

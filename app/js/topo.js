@@ -42,7 +42,7 @@ function solveWeights(xy, vals) {
 }
 
 // Diverging ramp: indigo (negative) -> warm grey -> crimson (positive)
-const NEG = [43, 76, 140], MID = [236, 232, 224], POS = [178, 24, 43];
+const NEG = [64, 140, 240], MID = [52, 55, 58], POS = [240, 84, 76]; // blue <-> red, grey midpoint for a dark ground (dataviz diverging pair)
 export function divColor(t) {
   // t in [-1, 1]
   const a = Math.max(-1, Math.min(1, t));
@@ -112,7 +112,7 @@ export function drawTopo(canvas, xy, vals, { range, R = 1.42, clip = 1.04, conto
   ctx.drawImage(off, 0, 0, W, H);
   // contour lines (marching squares, light)
   if (contours) {
-    ctx.strokeStyle = "rgba(21,25,29,0.18)";
+    ctx.strokeStyle = "rgba(8,9,10,0.32)";
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let c = 1; c <= contours; c++)
