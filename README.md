@@ -14,6 +14,10 @@ Rehab BCIs for stroke and paralysis decode a drop in the 8-13 Hz mu rhythm over 
 
 ## What you can do
 
+**Read a brain** (`#/learn`). The place to start if EEG is new to you. Ten real single trials from one volunteer: you see the scalp map of mu-rhythm power, guess which hand they imagined (buttons or the arrow keys), and then see the truth and the decoder's answer. On S007 the decoder gets all ten and 98% of 45 trials. The closing screen explains what you were looking at and why decoders learn a pattern per person.
+
+![Read a brain: guess the imagined hand from one real trial](docs/07-learn.png)
+
 **Unplug a brain.** The front page shows volunteer S007's mu-rhythm map under a 64-electrode cap: at each site, how much more the 8-13 Hz rhythm fell for one imagined hand than the other, compared with the rest of the cap. The decoder reads it at 98%. Click electrodes to remove them; it retrains each time. A 4-sensor headband gets 51%. Unplug the whole motor strip and it stays at 98%, because this dataset's target appears on the left or right of a screen and sites over the back of the head can pick up gaze. The page says so.
 
 ![A headband-style layout: the field collapses and accuracy falls to chance](docs/02-headband.png)
@@ -26,13 +30,26 @@ Rehab BCIs for stroke and paralysis decode a drop in the 8-13 Hz mu rhythm over 
 
 ![Headset designer](docs/04-designer.png)
 
+Below the cap are two planning tools:
+
+- **How many electrodes to buy.** Held-out accuracy against electrode count for the best placement, sensorimotor-only and random sites, with the Ganglion, Cyton and Cyton + Daisy marked and your design as a live dot. One sentence states the trade, e.g. for left vs right hand: 4 to 8 well-placed electrodes adds 3.0 points, 8 to 12 adds 2.0, all 64 is 0.8 above the best 8.
+- **Measured to one head.** Enter nasion-to-inion and ear-to-ear in centimetres and every electrode gets a distance from Cz along the midline and sideways. The table is also on the printed sheet. It uses the 10-20 proportions (the ring through Fpz, T7, Oz and T8 is 40% of each measurement from Cz), so it is accurate to about a centimetre near the top of the head and less near the ears.
+
+![Electrode-count planner and measured placement guide](docs/08-design-plan.png)
+
 **Atlas** (`#/explore`). Any of the 106 EEGMMIDB people. Toggle electrodes, compare layouts (Cyton default, Muse-style, EPOC-style, C3/Cz/C4), run a per-person search, and play the mu-rhythm movie with time courses and spectra.
 
-**Findings** (`#/findings`) and **Method** (`#/method`). Population curves scored on held-out people, per-person vs shared montages, and cross-dataset transfer.
+**Findings** (`#/findings`). The answer is the headline: eight electrodes in the right places score 64%, all 64 score 65%, eight at random 59%. Below it: population curves scored on held-out people, per-person vs shared montages, cross-dataset transfer, and a small scalp beside each finding showing the sites it is about.
+
+**Method** (`#/method`). One real S007 trial followed through the pipeline: scalp map, the two frequency bands, the 64x64 electrode-pair table, and the decoder's single number. Then the full method, verification, limits and credits.
+
+![Method: one trial through the pipeline](docs/09-method.png)
+
+Technical terms (mu rhythm, montage, CSP, LDA, cross-validation, chance threshold and others) are underlined the first time they appear on a page; hover or focus them for a one-line definition.
 
 ![Findings](docs/05-findings.png)
 
-**Projects** (`#/projects`). Analyses and designs saved in IndexedDB, with export and import of single projects or everything, plus default analysis settings.
+**Projects** (`#/projects`). Analyses and designs saved in IndexedDB, each with a small scalp of its electrodes, with export and import of single projects or everything, plus default analysis settings.
 
 ## Findings
 
@@ -66,7 +83,8 @@ The JavaScript decoder and filters are checked against the Python pipeline:
 
 ```
 app/            static site (GitHub Pages serves this folder)
-  js/views/     home, explore, findings, analyze, report, design, projects, method
+  js/views/     home, learn, explore, findings, analyze, report, design, projects, method
+  js/terms.js   plain-word definitions
   js/           decoder, dsp (Butterworth + sosfiltfilt), readers (EDF/BDF/CSV), pipeline, store (IndexedDB), worker
   data/         eegmmidb/ (per-person binaries + summary), bnci2a/ (manifest + aggregate summary only), sites.json, compare.json
   samples/      S007 runs 4/8/12 for the one-click sample
