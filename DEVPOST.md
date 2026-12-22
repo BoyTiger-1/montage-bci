@@ -4,7 +4,7 @@
 
 **Tagline (≤200 chars):** How few EEG electrodes does a brain-computer interface need? Unplug them from a real brain, analyze your own recording, and wire a headset that still works.
 
-**Links:** GitHub repo: _(main session fills in)_ · Live app: https://boytiger-1.github.io/montage-bci/ · Demo video: _(Ronit records; see VIDEO_SCRIPT.md)_
+**Links:** GitHub repo: https://github.com/BoyTiger-1/montage-bci · Live app: https://boytiger-1.github.io/montage-bci/ · Demo video: optional, to be added
 
 ---
 
