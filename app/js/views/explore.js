@@ -103,7 +103,7 @@ export async function mount(root, { params }) {
           <button data-layer="pattern" role="tab">What the decoder uses</button>
           <button data-layer="none" role="tab">Plain cap</button>
         </div>
-        <div class="cap-stage">
+        <div class="cap-stage scalp-main">
           <canvas id="cap-canvas" width="1040" height="1040"></canvas>
           <svg id="cap-svg" viewBox="${VIEWBOX}"></svg>
           <div class="cap-tip" id="cap-tip" hidden></div>

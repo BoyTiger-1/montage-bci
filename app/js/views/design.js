@@ -75,7 +75,7 @@ export async function mount(root, { params }) {
         </div>
       </aside>
       <div class="cap">
-        <div class="cap-stage"><svg id="dsvg" viewBox="${VIEWBOX}"></svg><div class="cap-tip" id="dtip" hidden></div></div>
+        <div class="cap-stage scalp-main"><svg id="dsvg" viewBox="${VIEWBOX}"></svg><div class="cap-tip" id="dtip" hidden></div></div>
         <p class="ctl-note center">Click a site to add it to the next free channel, click again to remove it.</p>
       </div>
       <div class="readout">

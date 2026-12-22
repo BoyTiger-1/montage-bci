@@ -3,6 +3,7 @@ import { getSettings, setSettings } from "./store.js";
 
 const routes = {
   "": () => import("./views/home.js"),
+  learn: () => import("./views/learn.js"),
   explore: () => import("./views/explore.js"),
   findings: () => import("./views/findings.js"),
   analyze: () => import("./views/analyze.js"),
@@ -102,13 +103,16 @@ async function render() {
     return;
   }
   view.setAttribute("aria-busy", "true");
-  view.innerHTML = `<div class="loading-view"><span class="spinner"></span> Loading</div>`;
+  const slow = setTimeout(() => { view.innerHTML = `<div class="loading-view"><span class="spinner"></span> Loading</div>`; }, 250);
   try {
     const mod = await loader();
-    view.innerHTML = "";
-    current = (await mod.mount(view, { args, params })) || mod;
+    clearTimeout(slow);
+    const swap = async () => { view.innerHTML = ""; current = (await mod.mount(view, { args, params })) || mod; };
+    const vt = document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (vt) { const t = document.startViewTransition(swap); t.ready.catch(() => {}); await t.updateCallbackDone; } else await swap();
     document.title = `${mod.title ?? "Montage"} · Montage`;
   } catch (e) {
+    clearTimeout(slow);
     console.error(e);
     view.innerHTML = `<section class="empty-state"><h1>Something broke loading this page.</h1><p>${esc(e.message)}</p><p><a href="#/">Back to the start</a></p></section>`;
   } finally {

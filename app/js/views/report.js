@@ -56,7 +56,7 @@ export async function mount(root, { args }) {
       <figure class="budget"><figcaption class="ctl-label">Accuracy vs electrode budget</figcaption><svg id="budget" viewBox="0 0 640 340"></svg>
         <p class="ctl-note">Solid: chosen and scored on training trials (optimistic). Dashed: the same sets scored on held-out trials. Population orders come from the atlas and never saw this recording.</p></figure>
       <figure class="rep-cap"><figcaption class="ctl-label">Recommended sites over this person's mu-rhythm change</figcaption>
-        <div class="cap-stage small"><canvas id="rc" width="800" height="800"></canvas><svg id="rs" viewBox="${VIEWBOX}"></svg></div>
+        <div class="cap-stage small scalp-main"><canvas id="rc" width="800" height="800"></canvas><svg id="rs" viewBox="${VIEWBOX}"></svg></div>
         <div class="cap-legend" id="rleg"></div></figure>
     </div>
     <h2 class="sub">All candidates</h2>
