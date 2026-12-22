@@ -1,9 +1,10 @@
 // Headset designer: choose sites for a board, score them on the atlas, export a wiring sheet.
 import { loadManifest, loadSummary, loadSites } from "../data.js";
-import { el } from "../charts.js";
+import { el, endLabels } from "../charts.js";
 import { buildCap, markSelection, drawHeadOutline, VIEWBOX } from "../cap.js";
 import { call, $, $$, pct, esc, toast, setParams, copyText, download } from "../app.js";
 import { saveProject, getProject, listProjects } from "../store.js";
+import { term } from "../terms.js";
 
 export const title = "Headset designer";
 
@@ -38,13 +39,14 @@ export async function mount(root, { params }) {
   const xy = names.map((n) => sites[n]);
   const S = {
     hw: BOARDS[params.get("hw")] ? params.get("hw") : "cyton",
+    ni: +params.get("ni") || null, ear: +params.get("ear") || null, live: null,
     sites: (params.get("sites") || "").split(",").filter((n) => names.includes(n)),
     ref: REFS[params.get("ref")] ? params.get("ref") : "A1", gnd: REFS[params.get("gnd")] ? params.get("gnd") : "A2",
     task: params.get("task") === "hf" ? "hf" : "lr", name: params.get("name") || "", scoreId: 0, id: params.get("id") || null,
   };
   if (S.id) {
     const p = await getProject(S.id);
-    if (p?.type === "design") Object.assign(S, { hw: p.data.hw, sites: p.data.sites, ref: p.data.ref, gnd: p.data.gnd, task: p.data.task, name: p.name });
+    if (p?.type === "design") Object.assign(S, { hw: p.data.hw, sites: p.data.sites, ref: p.data.ref, gnd: p.data.gnd, task: p.data.task, name: p.name, ni: p.data.ni || S.ni, ear: p.data.ear || S.ear });
   }
   if (!S.sites.length) S.sites = Se.tasks[S.task].motor_order.slice(0, BOARDS[S.hw].n);
   const fromAnalyses = (await listProjects()).filter((p) => p.type === "analysis");
@@ -102,6 +104,24 @@ export async function mount(root, { params }) {
       </div>
     </div>
   </section>
+  <section class="design-more no-print">
+    <div class="measure">
+      <h2>Measured to one head</h2>
+      <p>Two tape-measure readings turn the ${term("10-20 system")} into centimetres for this exact ${term("montage")}. Measure over the top of the head, through the crown.</p>
+      <div class="form-row">
+        <label>Nasion to inion (cm)<input type="number" id="ni" min="20" max="50" step="0.5" placeholder="e.g. 35"></label>
+        <label>Ear to ear (cm)<input type="number" id="ear" min="20" max="50" step="0.5" placeholder="e.g. 36"></label>
+      </div>
+      <p class="ctl-note">Nasion: the dip at the bridge of the nose. Inion: the bump at the back of the skull. Ear to ear: from just in front of one ear canal to the other.</p>
+      <table class="data-table" id="mtable"></table>
+    </div>
+    <div class="plan">
+      <h2>How many electrodes to buy</h2>
+      <p id="plan-answer"></p>
+      <svg id="plan" viewBox="0 0 560 300" role="img" aria-label="Accuracy against number of electrodes, with OpenBCI board sizes marked"></svg>
+      <p class="ctl-note">Mean held-out accuracy over 106 EEGMMIDB people for the best montage of each size (chosen on half the people, scored on the other half), the best using only sensorimotor sites, and random montages. The dot is this design, scored live.</p>
+    </div>
+  </section>
   <section class="print-sheet" id="sheet"></section>`;
 
   const board = () => BOARDS[S.hw];
@@ -130,7 +150,7 @@ export async function mount(root, { params }) {
   }
 
   function update(rescore = true) {
-    setParams({ hw: S.hw, sites: S.sites.join(","), ref: S.ref, gnd: S.gnd, task: S.task, ...(S.id ? { id: S.id } : {}) });
+    setParams({ hw: S.hw, sites: S.sites.join(","), ref: S.ref, gnd: S.gnd, task: S.task, ...(S.ni ? { ni: S.ni } : {}), ...(S.ear ? { ear: S.ear } : {}), ...(S.id ? { id: S.id } : {}) });
     $("#hw", root).value = S.hw; $("#ref", root).value = S.ref; $("#gnd", root).value = S.gnd;
     $$("#dtask button", root).forEach((b) => b.setAttribute("aria-checked", b.dataset.task === S.task));
     markSelection(nodes, new Set(S.sites.map((n) => names.indexOf(n))));
@@ -147,6 +167,8 @@ export async function mount(root, { params }) {
     $$("[data-rm]", root).forEach((x) => (x.onclick = () => { S.sites.splice(+x.dataset.rm, 1); update(); }));
     $$("[data-up]", root).forEach((x) => (x.onclick = () => { const i = +x.dataset.up; [S.sites[i - 1], S.sites[i]] = [S.sites[i], S.sites[i - 1]]; update(false); }));
     renderChecks();
+    renderMeasure();
+    renderPlan();
     renderSheet();
     if (rescore) score(false);
   }
@@ -174,6 +196,7 @@ export async function mount(root, { params }) {
 
   async function score(full) {
     const id = ++S.scoreId, host = $("#score", root);
+    S.live = null;
     const inE = S.sites.filter((n) => Me.channels.includes(n)).map((n) => Me.channels.indexOf(n));
     const T = Se.tasks[S.task];
     const subsE = full ? Me.subjects : Me.subjects.filter((_, i) => i % 4 === 0);
@@ -190,6 +213,7 @@ export async function mount(root, { params }) {
           onStep: (m) => { if (id === S.scoreId && $(sel, host)) $(sel, host).querySelector("b").textContent = `${pct(m.mean)}%\u2009\u2026`; },
         });
         if (id === S.scoreId && $(sel, host)) $(sel, host).querySelector("b").textContent = `${pct(r.mean)}%`;
+        if (id === S.scoreId && ds === "eegmmidb") { S.live = { k: S.sites.length, mean: r.mean, n: subjects.length }; renderPlan(); }
       } catch (e) { toast(e.message, "error"); }
     };
     await run("eegmmidb", inE, subsE, "#sc-e");
@@ -200,6 +224,61 @@ export async function mount(root, { params }) {
     return S.sites.map((n, ch) => ({ channel: ch + 1, pin: b.pins(ch), site: n, x: sites[n][0], y: sites[n][1] }));
   }
 
+  // From Cz, the azimuthal projection's unit radius is the ring through Fpz, T7, Oz, T8: 40% of
+  // nasion-inion forward/back and 40% of ear-to-ear sideways. Good to about 1 cm near the top of the head.
+  function measureRows() {
+    return S.sites.map((n, ch) => {
+      const x = sites[n][0] - sites.Cz[0], y = sites[n][1] - sites.Cz[1];
+      const fb = y * 0.4, lr = x * 0.4, far = Math.hypot(x, y) > 0.8;
+      const fmt = (f, len, pos, neg) => (Math.abs(f) < 0.005 ? "on the line" : len ? `${(Math.abs(f) * len).toFixed(1)} cm ${f > 0 ? pos : neg}` : `${Math.round(Math.abs(f) * 100)}% ${f > 0 ? pos : neg}`);
+      return { ch: ch + 1, n, fb: fmt(fb, S.ni, "toward the nose", "toward the back"), lr: fmt(lr, S.ear, "toward the right ear", "toward the left ear"), far };
+    });
+  }
+  function renderMeasure() {
+    const t = $("#mtable", root);
+    if (!t) return;
+    const R = measureRows();
+    const cz = S.ni && S.ear ? `Cz: ${(S.ni / 2).toFixed(1)} cm back from the nasion and ${(S.ear / 2).toFixed(1)} cm from either ear, where the two tapes cross.` : "Cz: halfway along both measurements, where the two tapes cross.";
+    t.innerHTML = `<caption>${esc(cz)} ${S.ni && S.ear ? "" : "Enter both measurements for centimetres; until then distances are percentages of each measurement."}</caption>
+      <tr><th>Ch</th><th>Site</th><th>Along the midline from Cz</th><th>Then sideways</th></tr>
+      ${R.map((r) => `<tr><td>${r.ch}</td><td><b>${esc(r.n)}</b></td><td>${r.fb}</td><td>${r.lr}${r.far ? " *" : ""}</td></tr>`).join("") || `<tr><td colspan="4">Place electrodes on the head above to get measurements.</td></tr>`}`;
+    if (R.some((r) => r.far)) t.insertAdjacentHTML("beforeend", `<tr><td colspan="4" class="ctl-note">* Near the ears and the back of the head this approximation drifts by more than 1 cm; check these against a printed cap or a fabric cap.</td></tr>`);
+  }
+  function renderPlan() {
+    const svg = $("#plan", root);
+    if (!svg) return;
+    const T = Se.tasks[S.task], K = 16, W = 560, H = 300, m = { l: 44, r: 120, t: 16, b: 34 };
+    const best = T.heldout_curve, motor = T.motor_heldout_curve, rnd = T.random.map((r) => r.mean);
+    const all = [...best, ...motor, ...rnd, T.full64, 0.5, ...(S.live ? [S.live.mean] : [])];
+    const lo = Math.floor(Math.min(...all) * 20) / 20, hi = Math.ceil(Math.max(...all) * 20) / 20;
+    const sx = (k) => m.l + ((k - 1) / (K - 1)) * (W - m.l - m.r), sy = (v) => H - m.b - ((v - lo) / (hi - lo)) * (H - m.t - m.b);
+    svg.innerHTML = "";
+    const g = el("g", { class: "axis" }, svg);
+    for (let v = lo; v <= hi + 1e-9; v += 0.05) { el("line", { x1: m.l, x2: W - m.r, y1: sy(v), y2: sy(v), class: "gridline" }, g); el("text", { x: m.l - 6, y: sy(v) + 4, "text-anchor": "end" }, g).textContent = `${pct(v)}%`; }
+    for (const k of [1, 4, 8, 12, 16]) el("text", { x: sx(k), y: H - m.b + 18, "text-anchor": "middle" }, g).textContent = k;
+    el("text", { x: W - m.r, y: H - 2, "text-anchor": "end" }, g).textContent = "electrodes";
+    for (const [k, nm] of [[4, "Ganglion"], [8, "Cyton"], [16, "Cyton + Daisy"]]) {
+      el("line", { x1: sx(k), x2: sx(k), y1: m.t, y2: H - m.b, stroke: k === board().n ? "var(--sig)" : "var(--rule)", "stroke-width": 1 }, svg);
+      el("text", { x: sx(k) + (k === 16 ? -4 : 4), y: m.t + 10, "text-anchor": k === 16 ? "end" : "start", class: "lab", style: k === board().n ? "fill:var(--sig)" : "" }, svg).textContent = nm;
+    }
+    el("line", { x1: m.l, x2: W - m.r, y1: sy(T.full64), y2: sy(T.full64), stroke: "var(--ink)", "stroke-dasharray": "2 4" }, svg);
+    const line = (v, color, dash) => el("path", { d: v.map((y, i) => `${i ? "L" : "M"}${sx(i + 1)},${sy(y)}`).join(""), fill: "none", stroke: color, "stroke-width": 2, "stroke-dasharray": dash }, svg);
+    line(rnd, "var(--ink-3)", "3 3"); line(motor, "var(--a)", "6 3"); line(best, "var(--ink)");
+    const items = [
+      { name: `all 64: ${pct(T.full64)}%`, color: "var(--ink)", dash: "2 4", x: W - m.r, y: sy(T.full64), cls: "lab" },
+      { name: "best placement", color: "var(--ink)", x: sx(best.length), y: sy(best[best.length - 1]) },
+      { name: "sensorimotor only", color: "var(--a)", dash: "6 3", x: sx(motor.length), y: sy(motor[motor.length - 1]) },
+      { name: "random placement", color: "var(--ink-3)", dash: "3 3", x: sx(rnd.length), y: sy(rnd[rnd.length - 1]) },
+    ];
+    endLabels(svg, items, { x: W - m.r + 8, top: m.t + 4, bottom: H - m.b, gap: 15, size: 12 });
+    if (S.live && S.live.k >= 1 && S.live.k <= K) {
+      el("circle", { cx: sx(S.live.k), cy: sy(S.live.mean), r: 6, fill: "var(--sig)", stroke: "var(--paper)", "stroke-width": 2 }, svg);
+      el("text", { x: sx(S.live.k) + 10, y: sy(S.live.mean) + 18, class: "lab strong" }, svg).textContent = `this design ${pct(S.live.mean)}% (${S.live.n} people)`;
+    }
+    const at = (k) => best[Math.min(k, best.length) - 1];
+    $("#plan-answer", root).innerHTML = `With the best placement, going from 4 to 8 electrodes adds ${pct(at(8) - at(4), 1)} points; from 8 to 12 adds ${pct(at(12) - at(8), 1)}. All 64 is ${pct(T.full64 - at(8), 1)} above the best 8. ${board().n <= 16 ? `Your ${esc(board().name)} has ${board().n} channels.` : ""} Placement matters more than count: 8 random sites score ${pct(rnd[7], 1)}%.`;
+  }
+
   function renderSheet() {
     const b = board(), L = layout();
     const sheet = $("#sheet", root);
@@ -208,6 +287,8 @@ export async function mount(root, { params }) {
       <div class="sheet-grid"><svg id="sheet-svg" viewBox="${VIEWBOX}"></svg>
       <table><tr><th>Ch</th><th>Board pin</th><th>Site</th></tr>${L.map((r) => `<tr><td>${r.channel}</td><td>${esc(r.pin)}</td><td><b>${esc(r.site)}</b></td></tr>`).join("")}
       <tr><td>&ndash;</td><td>${esc(b.ref)}</td><td>${esc(REFS[S.ref])}</td></tr><tr><td>&ndash;</td><td>${esc(b.gnd)}</td><td>${esc(REFS[S.gnd])}</td></tr></table></div>
+      <h2>Measured positions${S.ni && S.ear ? ` (nasion&ndash;inion ${S.ni} cm, ear to ear ${S.ear} cm)` : ""}</h2>
+      <table><tr><th>Ch</th><th>Site</th><th>Along the midline from Cz</th><th>Then sideways</th></tr>${measureRows().map((r) => `<tr><td>${r.ch}</td><td><b>${esc(r.n)}</b></td><td>${r.fb}</td><td>${r.lr}</td></tr>`).join("")}</table>
       <h2>Placing the electrodes (10-20 system)</h2>
       <ol><li>Measure nasion (bridge of the nose) to inion (bump at the back of the skull) over the top of the head. Cz is at 50%.</li>
       <li>Measure ear to ear (preauricular points) through Cz. C3 and C4 sit 20% of that distance either side of Cz; C5/C6 at 30%, C1/C2 at 10%.</li>
@@ -252,10 +333,13 @@ export async function mount(root, { params }) {
   $("#score-full", root).addEventListener("click", () => score(true));
   $("#dname", root).value = S.name;
   $("#dname", root).addEventListener("input", (e) => { S.name = e.target.value; renderSheet(); });
+  if (S.ni) $("#ni", root).value = S.ni;
+  if (S.ear) $("#ear", root).value = S.ear;
+  for (const k of ["ni", "ear"]) $("#" + k, root).addEventListener("input", (e) => { const v = +e.target.value; S[k] = v >= 20 && v <= 50 ? v : null; update(false); });
   const fname = (ext) => `${(S.name || "montage-headset").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.${ext}`;
   $("#save", root).addEventListener("click", async () => {
     if (!S.sites.length) { toast("Add electrodes first.", "error"); return; }
-    const p = await saveProject({ id: S.id || undefined, type: "design", name: S.name || `${board().name}, ${S.sites.length} electrodes`, data: { hw: S.hw, sites: [...S.sites], ref: S.ref, gnd: S.gnd, task: S.task } });
+    const p = await saveProject({ id: S.id || undefined, type: "design", name: S.name || `${board().name}, ${S.sites.length} electrodes`, data: { hw: S.hw, sites: [...S.sites], ref: S.ref, gnd: S.gnd, task: S.task, ni: S.ni, ear: S.ear } });
     S.id = p.id; update(false);
     toast("Design saved to Projects");
   });

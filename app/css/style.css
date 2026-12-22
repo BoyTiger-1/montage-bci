@@ -660,6 +660,17 @@ kbd { font: 13px var(--mono); border: 1px solid var(--rule); border-radius: 4px;
   .choice { padding: 16px 10px; font-size: 17px; }
 }
 
+/* designer: measured guide + planner */
+.design-more { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 40px; }
+.design-more h2, .model-strip h2 { font: 400 clamp(2rem, 1.2rem + 1.6vw, 3rem)/1.05 var(--sans); letter-spacing: -.04em; margin: 0 0 14px; }
+.design-more > div > p:not(.ctl-note) { font-size: 17px; color: var(--ink-2); max-width: 60ch; }
+.measure { grid-column: 1 / span 6; }
+.plan { grid-column: 7 / span 6; }
+.plan svg { width: 100%; display: block; overflow: visible; margin: 8px 0; }
+#plan-answer { color: var(--ink) !important; }
+.data-table caption { text-align: left; caption-side: top; color: var(--ink-2); font-size: 15px; padding: 0 0 10px; }
+.data-table th { font-weight: 500; color: var(--ink-2); }
+@media (max-width: 980px) { .measure, .plan { grid-column: 1 / -1; } }
 /* ---- print ---- */
 @page { margin: 14mm; }
 @media print {
