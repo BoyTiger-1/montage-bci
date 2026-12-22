@@ -1,81 +1,81 @@
 # Montage
 
-How few EEG electrodes does a motor-imagery brain-computer interface need, and where should they go?
+How few EEG electrodes does a brain-computer interface need, and where should they go?
 
-Montage is a browser workbench built on EEG from 106 people. Click electrodes on a 64-channel cap to add or remove them, and a real decoder (filter-bank CSP + shrinkage LDA) retrains from scratch on that person's trials and reports its cross-validated accuracy in under a second. Everything runs client-side. There is no server and no model download.
+Montage runs a motor-imagery decoder in your browser on real EEG from 106 people (PhysioNet EEGMMIDB), or on your own recording. A second lab's data (BCI Competition IV 2a, 9 people) serves as an offline cross-dataset check. Unplug electrodes from a real brain and watch decoding fail, analyze your own recording, or wire an OpenBCI headset and see how it scores before you buy gel.
 
-![Hero](docs/01-hero.png)
+Live: https://boytiger-1.github.io/montage-bci/
+
+![Front page: one volunteer's scalp field and a live decoder](docs/01-hero.png)
 
 ## Why
 
-Motor-imagery BCIs read the drop in the 8-13 Hz mu rhythm over the motor cortex when someone imagines moving a hand or foot. They are used in stroke rehabilitation and for control and communication after paralysis. Clinical systems use 16 to 64 gel electrodes and a technician to set them up. Every electrode you can drop makes a headset cheaper and quicker to put on, which matters a lot if the goal is daily use at home.
-
-People building low-cost BCIs mostly guess at electrode placement. A lot of hobby projects end up on the forehead (Fp1/Fp2) because that is where a headband sits, and the forehead mostly records eye blinks. I wanted a straight, measured answer to "I can afford 4 or 8 electrodes, where do they go and what do I lose?"
+Rehab BCIs for stroke and paralysis decode a drop in the 8-13 Hz mu rhythm over the motor cortex when someone imagines moving a hand. Clinical systems use 16-64 gel electrodes and a technician. Home and hobby headsets have 4-16 channels, and their placement is often whatever the headband covers. Every electrode you can drop makes a headset cheaper and faster to put on. Montage gives a measured answer to "I can afford N electrodes: where do they go, and what do I give up?"
 
 ## What you can do
 
-### Workbench
+**Unplug a brain.** The front page shows volunteer S007's mu-rhythm map under a 64-electrode cap: at each site, how much more the 8-13 Hz rhythm fell for one imagined hand than the other, compared with the rest of the cap. The decoder reads it at 98%. Click electrodes to remove them; it retrains each time. A 4-sensor headband gets 51%. Unplug the whole motor strip and it stays at 98%, because this dataset's target appears on the left or right of a screen and sites over the back of the head can pick up gaze. The page says so.
 
-Pick one of 106 people and a task (left vs right hand, or both hands vs both feet). Start from a layout (full cap, C3/Cz/C4, OpenBCI Cyton default 8, Muse-style 4, Emotiv EPOC-style 14, the population's best 4 or 8) or click your own. You see:
-- 5-fold cross-validated accuracy, with the binomial threshold for "better than guessing" at that trial count
-- every trial's out-of-fold decoder output, so you can see which trials it gets wrong
-- a scalp map of the person's mu-rhythm change, or the CSP spatial pattern the decoder actually learned over your chosen sites
-- a running lab notebook of everything you tried
+![A headband-style layout: the field collapses and accuracy falls to chance](docs/02-headband.png)
 
-![Workbench](docs/02-workbench.png)
+**Analyze your own recording** (`#/analyze`). EDF, EDF+, BDF/BDF+ and OpenBCI GUI/CSV. A four-step wizard maps channels to 10-05 sites, picks the two cue events, and runs the electrode-budget search. Selection uses only the training part of the session. The held-out part and three population orders from the atlas are the checks. You get a report to print, or export as JSON or CSV. Nothing is uploaded.
 
-### Electrode fitting
+![Report for the sample recording](docs/03-report.png)
 
-Give it a budget (2-12) and it runs greedy forward selection for that person, scoring candidates only on their first two runs and reporting accuracy on the third run, which it never saw. You can restrict it to sensorimotor sites.
+**Design a headset** (`#/design`). Ganglion, Cyton or Cyton + Daisy. Click sites to assign channels, choose reference and bias, and score the exact montage live on EEGMMIDB people. A BCI IV 2a number appears only when that exact set of sites was scored offline (a published layout, a prefix of a transferred order, or the full 22-site cap). Exports: placement sheet (print to PDF), OpenBCI channel map CSV, a BrainFlow + MNE Python script, layout JSON and an SVG diagram.
 
-![Fitting](docs/03-fitting.png)
+![Headset designer](docs/04-designer.png)
 
-### The signal
+**Atlas** (`#/explore`). Any of the 106 EEGMMIDB people. Toggle electrodes, compare layouts (Cyton default, Muse-style, EPOC-style, C3/Cz/C4), run a per-person search, and play the mu-rhythm movie with time courses and spectra.
 
-An animated scalp map of band power from 1 s before the cue to 4 s after, for each imagined movement, plus the time course and spectrum at any electrode. For most good decoders you can watch the mu rhythm drop over the left motor cortex for right-hand imagery and over the right for left-hand imagery.
+**Findings** (`#/findings`) and **Method** (`#/method`). Population curves scored on held-out people, per-person vs shared montages, and cross-dataset transfer.
 
-![Signal](docs/04-signal.png)
+![Findings](docs/05-findings.png)
 
-### 106 people
+**Projects** (`#/projects`). Analyses and designs saved in IndexedDB, with export and import of single projects or everything, plus default analysis settings.
 
-The population results: accuracy against electrode count for the best montage, random montages and common consumer layouts.
+## Findings
 
-![Population](docs/05-population.png)
-
-## Findings (106 people, left vs right hand imagery)
-
-| Montage | Electrodes | Mean CV accuracy |
+| | EEGMMIDB (106 people, 64 ch) | BCI IV 2a (9 people, 22 ch) |
 |---|---|---|
-| Full cap | 64 | 64.6% |
-| Best sites, chosen on other people | 8 | 63.8% |
-| Best sensorimotor-only sites, chosen on other people | 8 | 61.7% |
-| OpenBCI Cyton default layout | 8 | 61.8% |
-| Random sites (mean of 20 draws) | 8 | 58.5% |
-| C3, Cz, C4 | 3 | 60.8% |
-| Fp1, Fp2, C3, C4 | 4 | 59.1% |
-| Muse-style (AF7, AF8, T9, T10) | 4 | 53.9% |
+| Full cap, left vs right hand | 64.6% | 80.7% |
+| Best 8, scored on held-out people | 63.8% | 78.6% |
+| Best 8, sensorimotor sites only | 61.7% | (all sensorimotor) |
+| 8 random sites | 58.5% | |
+| Muse-style headband (AF7, AF8, T9, T10) | 53.9% | |
+| 8 sites fitted per person vs one shared montage (held-out) | 62.3% vs 64.2% | 75.8% vs 77.8% |
 
-1. Placement matters about as much as count. Eight well-placed sites get within 0.8 points of the full cap. The best 3 sites roughly match 9 random ones. The Muse-style headband has no electrode over the motor cortex and is barely above chance. Adding Fp1/Fp2 to C3/C4 does less than adding Cz.
-2. The best montage partly cheats. In this dataset the cue appears on the left or right of the screen, and the search keeps picking occipital electrodes (O1, PO4, PO3). They pick up shifts in visual attention, not motor imagery. Restricted to sensorimotor sites, 8 electrodes score 61.7% instead of 63.8%. A decoder will use any signal that separates the classes, and it cannot tell you which one it used. The CSP pattern view in the workbench is how you catch it.
-3. Per-person fitting overfits. Choosing 8 sites per person from about 30 calibration trials scored 62.3% on their held-out run. The same 8 sites for everyone scored 64.2%, and all 64 channels scored 63.3%. With this little data, a shared montage beats both.
-
-Hands vs feet follows the same pattern: 69.9% with 64 channels, 69.5% with the best 8, 67.8% with the best 8 sensorimotor sites, 66.0% for the Cyton default.
-
-These are offline, cued trials from mostly untrained volunteers, so absolute accuracy is modest. The comparisons between montages are the point.
+1. Placement matters about as much as count.
+2. On EEGMMIDB the best montage partly reads visual cortex (O1, PO4) because of the on-screen cue. BCI IV 2a, with a centred arrow cue, picks only sensorimotor sites.
+3. Fitting electrodes per person from a short calibration overfits in both labs. Start new users from a population montage.
+4. The EEGMMIDB sensorimotor order transfers unchanged to BCI IV 2a: 77.8% with 6 electrodes, against 77.3% for 2a's own held-out best 6.
 
 ## How it works
 
-Data: [PhysioNet EEG Motor Movement/Imagery Dataset](https://physionet.org/content/eegmmidb/1.0.0/) (Schalk et al. 2004): 109 volunteers, 64 channels, 160 Hz. Three were recorded at 128 Hz and are dropped, leaving 106. I use the three imagery runs per task, about 45 trials each.
+1. Filter each channel into mu (8-13 Hz) and beta (13-30 Hz) with a 4th-order Butterworth, zero-phase.
+2. Cut 0.5-3.0 s after each cue and store one covariance matrix per trial and band. Removing an electrode is exact: drop its row and column. No common-average reference, so removed electrodes can't leak into kept ones.
+3. Decode with filter-bank CSP (6 filters per band, Cholesky whitening, Jacobi eigensolver) and shrinkage LDA, scored with stratified 5-fold cross-validation.
+4. Search with greedy forward selection. Population orders are chosen on half the people and scored on the other half, then swapped.
 
-Preprocessing (`pipeline/extract.py`): Zero-phase 4th-order Butterworth band-pass into mu (8-13 Hz) and beta (13-30 Hz). For each trial, the 64x64 covariance of the 0.5-3.0 s window after the cue. Also class-averaged ERD time courses (Hilbert envelope, 0.25 s bins, baseline 1 s before the cue) and Welch spectra.
+The JavaScript decoder and filters are checked against the Python pipeline:
 
-The trick that makes the whole thing work: the covariance of a subset of electrodes is just a sub-block of the full covariance matrix. Removing an electrode in the browser is an exact operation on precomputed data. No re-recording, no re-filtering. I deliberately skip common-average referencing because it would leak information from removed electrodes into the ones you kept.
+- `node pipeline/check_js.mjs` re-scores every person-task pair in JS: 212 for EEGMMIDB, plus 18 for BCI IV 2a when a local copy of its per-person files exists (otherwise it says it skipped them). The largest |JS - Python| difference is 0.
+- `pipeline/check_upload.mjs` + `check_upload.py` run the browser's EDF reader and filters on raw S007 files. Covariances match Python to 3e-8 relative error, and accuracies are identical.
 
-Decoder (`pipeline/decoder.py`, `app/js/decoder.js`): Per band: trace-normalized class-mean covariances with 1% diagonal loading, generalized eigendecomposition via Cholesky whitening plus a Jacobi eigensolver, 3 filters from each end of the spectrum, log-variance features. Then LDA with 10% shrinkage toward a scaled identity. The Python and JavaScript versions are written to match step for step. `pipeline/check_js.mjs` confirms they give identical accuracies on the same folds.
+## Layout
 
-Population search (`pipeline/analysis.py`, `analysis_motor.py`): Greedy forward selection maximizing mean 5-fold accuracy over people. To keep the curve honest, montages are chosen on half the people and scored on the other half, then swapped. Random baselines use 20 random montages per size.
+```
+app/            static site (GitHub Pages serves this folder)
+  js/views/     home, explore, findings, analyze, report, design, projects, method
+  js/           decoder, dsp (Butterworth + sosfiltfilt), readers (EDF/BDF/CSV), pipeline, store (IndexedDB), worker
+  data/         eegmmidb/ (per-person binaries + summary), bnci2a/ (manifest + aggregate summary only), sites.json, compare.json
+  samples/      S007 runs 4/8/12 for the one-click sample
+pipeline/       Python extraction, analysis, export, and JS-vs-Python parity checks
+```
 
-Front end: Plain ES modules, no framework. The decoder runs in a Web Worker so the page stays responsive while 64-channel CSP retrains. Scalp maps use biharmonic spline interpolation (the same idea as MATLAB `griddata` v4) on a canvas, with marching-squares contours. Per-subject data is about 750 KB (float16 covariances plus a float32 scale per matrix) and loads only when you pick that person.
+## BCI IV 2a data is not redistributed
+
+The app ships only aggregate BCI IV 2a results (`app/data/bnci2a/manifest.json`, `summary.json` and `compare.json`: accuracies and electrode orders, no per-person signals or features). In-browser decoding covers EEGMMIDB and your own files. To reproduce the 2a numbers, download the BNCI 2014-001 files (A01T.mat to A09E.mat) from BNCI Horizon 2020 (http://bnci-horizon-2020.eu/database/data-sets) or fetch them with MOABB (`moabb.datasets.BNCI2014_001`), put them in `data_raw/bnci2a/`, and follow RUN.md. `export.py` writes the 2a per-person files to `app/data/bnci2a/subjects/`, which is git-ignored.
 
 ## Run it
 
@@ -83,8 +83,9 @@ See [RUN.md](RUN.md). Short version: `python3 -m http.server 5104 -d app`, then 
 
 ## Credits and honesty
 
-- Data: PhysioNet EEGMMIDB, ODC-By license. Goldberger et al. 2000 (PhysioNet); Schalk et al. 2004 (BCI2000).
-- Electrode coordinates: MNE-Python `standard_1005` montage. EDF loading and filtering in the pipeline use MNE-Python and SciPy.
-- Fonts: Instrument Serif and IBM Plex (SIL OFL), via Fontsource.
-- Consumer layouts are approximations placed on a research cap. Muse's TP9/TP10 become T9/T10. These are not the real devices with their dry electrodes.
-- I used an AI coding assistant (Claude) while writing the code and text. The analysis design, the checks and the conclusions are described above so they can be verified.
+- Data: PhysioNet EEGMMIDB, ODC-By (Goldberger et al. 2000; Schalk et al. 2004). BCI Competition IV 2a (Brunner et al. 2008), via BNCI Horizon 2020, used offline only and not redistributed.
+- Electrode coordinates: MNE-Python `standard_1005`. EDF loading in the offline pipeline uses MNE-Python. Filter design follows SciPy.
+- Fonts: Geist (Vercel) and IBM Plex Mono, SIL OFL, self-hosted.
+- Consumer layouts are approximations placed on a research cap (Muse's TP9/TP10 become T9/T10). They are not the real devices with their dry electrodes.
+- Accuracy is offline, cross-validated decoding of imagined movement. It is not a clinical measure.
+- I used an AI coding assistant (Claude) while writing the code and text. The analysis, the checks and the conclusions are described here so they can be verified.
