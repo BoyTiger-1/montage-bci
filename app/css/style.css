@@ -805,3 +805,5 @@ html { overflow-x: clip; }
 #pop-svg text.lab { font-size: 13.5px !important; }
 .pipe-ax { font-size: 14.5px; }
 .pipe-lab { font-size: 15px; }
+@media (min-width: 1600px) { .cap-stage { max-width: min(760px, 78svh); } }
+.chips { gap: 6px 18px; } .chip { font-size: 14px; color: var(--ink-2); } .chip:hover { color: var(--ink); border-bottom-color: var(--sig); }
