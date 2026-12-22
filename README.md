@@ -14,7 +14,7 @@ Rehab BCIs for stroke and paralysis decode a drop in the 8-13 Hz mu rhythm over 
 
 ## What you can do
 
-**Read a brain** (`#/learn`). The place to start if EEG is new to you. Ten real single trials from one volunteer: you see the scalp map of mu-rhythm power, guess which hand they imagined (buttons or the arrow keys), and then see the truth and the decoder's answer. On S007 the decoder gets all ten and 98% of 45 trials. The closing screen explains what you were looking at and why decoders learn a pattern per person.
+**Read a brain** (`#/learn`). The place to start if EEG is new to you. Ten real single trials from one volunteer: you see the scalp map of mu-rhythm power, guess which hand they imagined (buttons or the arrow keys), and then see the truth and the decoder's answer. The four volunteers offered were chosen because their pattern is unusually clear (a C3-against-C4 rule reads 78% to 89% of their trials, against 56% for the median person). On the default, S072, the decoder gets nine of the ten and 91% of 45 trials. The closing screen explains what you were looking at and why decoders learn a pattern per person.
 
 ![Read a brain: guess the imagined hand from one real trial](docs/07-learn.png)
 

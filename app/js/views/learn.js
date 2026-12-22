@@ -8,8 +8,8 @@ import { term } from "../terms.js";
 export const title = "Read a brain";
 
 // People whose single trials show the motor pattern clearly (a C3-vs-C4 rule alone reads
-// 80-89% of their trials; the median volunteer is near 56%). Computed from the shipped data.
-const PEOPLE = [7, 72, 85, 42, 60];
+// 78-89% of their trials; the median volunteer is near 56%). Computed from the shipped data.
+const PEOPLE = [72, 85, 42, 60];
 const ROUNDS = 10;
 
 function mulberry(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -17,12 +17,12 @@ function mulberry(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) |
 export async function mount(root, { params }) {
   const M = await loadManifest("eegmmidb");
   const names = M.channels, xy = M.xy, nch = names.length;
-  const S = { subj: PEOPLE.includes(+params.get("s")) ? +params.get("s") : 7, step: "intro", order: [], i: 0, you: 0, dec: 0, answered: false, alive: true, task: null, r: null };
+  const S = { subj: PEOPLE.includes(+params.get("s")) ? +params.get("s") : 72, step: "intro", order: [], i: 0, you: 0, dec: 0, answered: false, alive: true, task: null, r: null };
 
   root.innerHTML = `
   <section class="tool-head">
     <h1>Read a brain</h1>
-    <p>Ten real moments from one volunteer. Each time, guess which hand they imagined moving, just from the colours. Then see what the decoder said.</p>
+    <p>Ten real moments from one volunteer. Each time, guess which hand they imagined moving, just from the colours. Then see what the decoder said. These volunteers were chosen because their pattern is unusually clear: a simple C3-against-C4 rule reads 78% to 89% of their trials, but only about 56% for the typical person.</p>
   </section>
   <section class="learn">
     <div class="learn-field scalp-main">
