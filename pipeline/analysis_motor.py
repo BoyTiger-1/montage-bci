@@ -2,7 +2,7 @@
 (FC*, C*, CP* rows), so the montage cannot lean on visual/eye signals from the cue."""
 import json, os, re
 import numpy as np
-from analysis import load, mean_acc, KMAX, ROOT
+from analysis import load, mean_acc, KMAX, ROOT, DS
 
 MOTOR = re.compile(r"^(FC|C|CP)[0-9z]+$")
 
@@ -21,7 +21,7 @@ def main():
     names = subs[0]["names"]
     pool = [i for i, n in enumerate(names) if MOTOR.match(n)]
     print(len(pool), "motor sites", flush=True)
-    path = os.path.join(ROOT, "data", "summary.json")
+    path = os.path.join(ROOT, "data", DS, "summary.json")
     out = json.load(open(path))
     for task in ("lr", "hf"):
         A, B = subs[0::2], subs[1::2]

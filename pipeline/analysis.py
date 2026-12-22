@@ -15,6 +15,7 @@ import numpy as np
 from decoder import cv_accuracy, make_folds, fit_predict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DS = os.environ.get("DS", "eegmmidb")
 KMAX = 12
 N_RAND = 20
 
@@ -36,7 +37,7 @@ def quantize(C):
 
 def load():
     subs = []
-    for p in sorted(glob.glob(os.path.join(ROOT, "data", "s*.npz"))):
+    for p in sorted(glob.glob(os.path.join(ROOT, "data", DS, "s*.npz"))):
         s = int(os.path.basename(p)[1:4])
         d = np.load(p)
         rec = {"id": s, "names": list(d["lr_ch_names"])}
@@ -56,7 +57,7 @@ def greedy(subs, task, kmax=KMAX, start=()):
     chosen, curve = list(start), []
     while len(chosen) < kmax:
         best, best_a = None, -1
-        for c in range(64):
+        for c in range(len(subs[0]["names"])):
             if c in chosen:
                 continue
             a = mean_acc(subs, task, chosen + [c])
@@ -85,7 +86,7 @@ def personal_greedy(s, task, kmax=8):
     f = make_folds(y, s["id"] + 1000)
     chosen = []
     while len(chosen) < kmax:
-        scores = [(cv_accuracy(C, y, f, chosen + [c]), c) for c in range(64) if c not in chosen]
+        scores = [(cv_accuracy(C, y, f, chosen + [c]), c) for c in range(C.shape[2]) if c not in chosen]
         chosen.append(max(scores)[1])
     return chosen
 
@@ -106,6 +107,8 @@ def main():
         T["full64"] = float(np.mean(full))
         T["layouts"] = []
         for key, label, chs in LAYOUTS:
+            if not all(c in names for c in chs):
+                continue
             ix = [names.index(c) for c in chs]
             per = [cv_accuracy(s[task]["C"], s[task]["y"], s[task]["folds"], ix) for s in subs]
             T["layouts"].append(dict(key=key, label=label, channels=chs, mean=float(np.mean(per)), per_subject=per))
@@ -115,7 +118,7 @@ def main():
         for k in range(1, KMAX + 1):
             vals = []
             for _ in range(N_RAND):
-                ix = list(rng.choice(64, k, replace=False))
+                ix = list(rng.choice(len(names), k, replace=False))
                 vals.append(mean_acc(subs, task, ix))
             rand.append(dict(k=k, mean=float(np.mean(vals)), p10=float(np.percentile(vals, 10)),
                              p90=float(np.percentile(vals, 90))))
@@ -123,6 +126,7 @@ def main():
         print(task, "random done", time.time() - t0, flush=True)
         # held-out population curve: select on half A, score on half B and vice versa
         A, B = subs[0::2], subs[1::2]
+        kmax = min(KMAX, len(names))
         held = np.zeros(KMAX)
         splits = []
         for sel, ev in ((A, B), (B, A)):
@@ -139,19 +143,19 @@ def main():
         print(task, "greedy done", time.time() - t0, flush=True)
         # personal vs population, 8 electrodes, train runs 1-2 test run 3
         pop8 = order[:8]
-        pers, popv, fullv, counts = [], [], [], np.zeros(64)
+        pers, popv, fullv, counts = [], [], [], np.zeros(len(names))
         for s in subs:
             p = personal_greedy(s, task)
             counts[p] += 1
             pers.append(run_split_acc(s, task, p))
             popv.append(run_split_acc(s, task, pop8))
-            fullv.append(run_split_acc(s, task, list(range(64))))
+            fullv.append(run_split_acc(s, task, list(range(len(names)))))
         T["personal8"] = dict(personal=pers, population=popv, full64=fullv,
                               personal_mean=float(np.mean(pers)), population_mean=float(np.mean(popv)),
                               full64_mean=float(np.mean(fullv)), pick_counts=counts.tolist())
         print(task, "personal", np.mean(pers), np.mean(popv), np.mean(fullv), time.time() - t0, flush=True)
         out["tasks"][task] = T
-        with open(os.path.join(ROOT, "data", "summary.json"), "w") as fh:
+        with open(os.path.join(ROOT, "data", DS, "summary.json"), "w") as fh:
             json.dump(out, fh)
     print("done", time.time() - t0)
 

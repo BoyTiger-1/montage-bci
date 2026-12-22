@@ -19,7 +19,7 @@ from scipy.signal import butter, sosfiltfilt, hilbert, welch
 mne.set_log_level("ERROR")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data_raw")
-OUT = os.path.join(ROOT, "data")
+OUT = os.path.join(ROOT, "data", "eegmmidb")
 os.makedirs(OUT, exist_ok=True)
 
 TASKS = {"lr": [4, 8, 12], "hf": [6, 10, 14]}

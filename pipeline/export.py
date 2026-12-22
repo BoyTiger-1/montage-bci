@@ -1,25 +1,30 @@
 """Pack per-subject artifacts into small binaries the browser can load lazily.
 
-app/data/subjects/sNNN.bin, per task (lr then hf):
+app/data/<dataset>/subjects/sNNN.bin, per task (lr then hf), with C = number of channels:
   uint8 labels[n], uint8 runs[n], uint8 folds[n], zero pad to 4 bytes
   float32 scale[n*2]                       (mean diagonal of each band covariance)
-  float16 covUpper[n*2*2080]               (covariance / scale, upper triangle row-major)
-  float16 erd[2 class][2 band][64][20]     (% change vs. -1..0 s baseline)
-  float16 psd[2 class][64][37]             (dB, 4..40 Hz)
-app/data/manifest.json: channel names, 2D positions, per-subject trial counts.
+  float16 covUpper[n*2*C(C+1)/2]           (covariance / scale, upper triangle row-major)
+  float16 erd[2 class][2 band][C][20]        (% change vs. -1..0 s baseline)
+  float16 psd[2 class][C][37]                (dB, 4..40 Hz)
+app/data/<dataset>/manifest.json: channel names, 2D positions, per-subject trial counts.
 """
 import glob
 import json
 import os
 import shutil
+import sys
 import numpy as np
 import mne
 from decoder import make_folds
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "app", "data")
-os.makedirs(os.path.join(OUT, "subjects"), exist_ok=True)
-IU = np.triu_indices(64)
+DATASETS = {
+    "eegmmidb": dict(title="PhysioNet EEGMMIDB", tasks={"lr": ["Left hand", "Right hand"], "hf": ["Both fists", "Both feet"]},
+                     fs=160, cue="Target on left/right (or top/bottom) of screen", runs=["run 1", "run 2", "run 3"]),
+    "bnci2a": dict(title="BCI Competition IV 2a", tasks={"lr": ["Left hand", "Right hand"], "hf": ["Right hand", "Feet"]},
+                   fs=250, cue="Arrow at screen centre", runs=["session T", "", "session E"]),
+}
 
 
 def positions(names):
@@ -40,14 +45,17 @@ def positions(names):
     return np.stack([th * np.cos(ph), th * np.sin(ph)], 1), None
 
 
-def main():
-    manifest = {"subjects": [], "trials": {}}
+def main(ds):
+    out = os.path.join(OUT, ds)
+    os.makedirs(os.path.join(out, "subjects"), exist_ok=True)
+    manifest = {"dataset": ds, **DATASETS[ds], "subjects": [], "trials": {}}
     names = None
-    for p in sorted(glob.glob(os.path.join(ROOT, "data", "s*.npz"))):
+    for p in sorted(glob.glob(os.path.join(ROOT, "data", ds, "s*.npz"))):
         s = int(os.path.basename(p)[1:4])
         d = np.load(p)
         if names is None:
             names = [str(n) for n in d["lr_ch_names"]]
+            IU = np.triu_indices(len(names))
         parts = []
         counts = {}
         for t in ("lr", "hf"):
@@ -62,7 +70,7 @@ def main():
             q = (C / sc[..., None, None])[:, :, IU[0], IU[1]]
             parts += [head, sc.astype(np.float32).tobytes(), q.astype(np.float16).tobytes(),
                       d[t + "_erd"].astype(np.float16).tobytes(), d[t + "_psd"].astype(np.float16).tobytes()]
-        with open(os.path.join(OUT, "subjects", f"s{s:03d}.bin"), "wb") as fh:
+        with open(os.path.join(out, "subjects", f"s{s:03d}.bin"), "wb") as fh:
             fh.write(b"".join(parts))
         manifest["subjects"].append(s)
         manifest["trials"][s] = counts
@@ -71,13 +79,13 @@ def main():
     manifest["xy"] = np.round(xy, 5).tolist()
     manifest["erd_t"] = np.arange(-1.0, 4.0, 0.25).round(2).tolist()  # bin starts
     manifest["psd_f"] = list(range(4, 41))
-    with open(os.path.join(OUT, "manifest.json"), "w") as fh:
+    with open(os.path.join(out, "manifest.json"), "w") as fh:
         json.dump(manifest, fh)
-    summ = os.path.join(ROOT, "data", "summary.json")
+    summ = os.path.join(ROOT, "data", ds, "summary.json")
     if os.path.exists(summ):
-        shutil.copy(summ, os.path.join(OUT, "summary.json"))
+        shutil.copy(summ, os.path.join(out, "summary.json"))
     print(len(manifest["subjects"]), "subjects exported")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1] if len(sys.argv) > 1 else "eegmmidb")
