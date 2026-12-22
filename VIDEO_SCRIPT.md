@@ -1,6 +1,6 @@
 # Demo video script (target 2:45)
 
-Setup: run `python3 -m http.server 5104 -d app`, open http://localhost:5104/ in a clean browser window at 1440x900, zoom 100%. Rehearse once so the data files are cached. Numbers below are what the app shows for volunteer S007. If anything differs on screen, say what the screen says.
+Setup: run `python3 -m http.server 5104 -d app`, open http://localhost:5104/ in a clean browser window at 1440x900, zoom 100%. Rehearse once so the data files are cached. Numbers below are what the app shows for volunteer S007, except **Read a brain**, which uses S072. If anything differs on screen, say what the screen says.
 
 | Time | Screen | Say |
 |---|---|---|
