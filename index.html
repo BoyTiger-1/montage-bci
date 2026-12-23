@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Montage</title>
+  <meta name="description" content="Plan a low-cost brain-computer interface: find out how few EEG electrodes you need and where they go, on 106 people's EEG, checked against a second lab's data, or on your own recording. Runs entirely in your browser.">
+  <meta name="theme-color" content="#08090a">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2308090a'/%3E%3Ccircle cx='16' cy='17' r='10' fill='none' stroke='%23eceeed' stroke-width='2'/%3E%3Ccircle cx='16' cy='17' r='3.4' fill='%23c9f24d'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="skip" href="#view">Skip to content</a>
+  <header class="masthead">
+    <a class="wordmark" href="#/">Montage</a>
+    <button class="nav-toggle" id="nav-toggle" aria-label="Menu" aria-controls="nav">Menu</button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="#/learn" data-route="learn">Read a brain</a>
+      <a href="#/explore" data-route="explore">Atlas</a>
+      <a href="#/findings" data-route="findings">Findings</a>
+      <a href="#/analyze" data-route="analyze">Analyze a recording</a>
+      <a href="#/design" data-route="design">Headset designer</a>
+      <a href="#/projects" data-route="projects">Projects</a>
+      <a href="#/method" data-route="method">Method</a>
+    </nav>
+  </header>
+  <main id="view" tabindex="-1"></main>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <footer class="foot">
+    <span>Montage &middot; built for the NeuroAI Hackathon 2026</span>
+    <span>Your files never leave this browser. Data: PhysioNet EEGMMIDB and BCI Competition IV 2a.</span>
+  </footer>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
