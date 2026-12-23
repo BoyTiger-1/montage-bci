@@ -76,5 +76,4 @@ javascript, web-workers, indexeddb, canvas, svg, python, numpy, scipy, mne-pytho
 
 - **Connection between neuroscience and AI:** the decoder (CSP spatial filters + LDA, greedy feature selection) learns from the physiology of motor imagery, event-related desynchronization of the mu and beta rhythms over sensorimotor cortex. The app shows the brain signal and what the model learned side by side, including where the model takes a shortcut.
 - **Third-party resources:** PhysioNet EEGMMIDB (ODC-By), BCI Competition IV 2a (via BNCI Horizon 2020; used offline, only aggregate results are published), MNE-Python electrode positions and readers in the offline pipeline, SciPy filter design (ported to JavaScript), Geist and IBM Plex Mono fonts (SIL OFL). No pretrained models, no paid APIs, no API keys.
-- **AI tools:** I used an AI coding assistant (Claude) to help write code and documentation. The analysis is described in full, and the parity checks in `pipeline/` let anyone verify the numbers.
 - **New or previous project:** new, built during the hackathon.

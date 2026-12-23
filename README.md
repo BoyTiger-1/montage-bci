@@ -106,4 +106,3 @@ See [RUN.md](RUN.md). Short version: `python3 -m http.server 5104 -d app`, then 
 - Fonts: Geist (Vercel) and IBM Plex Mono, SIL OFL, self-hosted.
 - Consumer layouts are approximations placed on a research cap (Muse's TP9/TP10 become T9/T10). They are not the real devices with their dry electrodes.
 - Accuracy is offline, cross-validated decoding of imagined movement. It is not a clinical measure.
-- I used an AI coding assistant (Claude) while writing the code and text. The analysis, the checks and the conclusions are described here so they can be verified.

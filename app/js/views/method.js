@@ -58,7 +58,7 @@ export function mount(root) {
         <h3>Privacy</h3>
         <p>Everything runs in your browser. Uploaded recordings are parsed in a Web Worker and never sent anywhere; projects are stored in this browser's IndexedDB until you delete them.</p>
         <h3>Credits</h3>
-        <p>Data: PhysioNet EEGMMIDB (ODC-By); BNCI Horizon 2020 / BCI Competition IV 2a. Electrode coordinates: MNE-Python standard_1005. Fonts: Geist and IBM Plex Mono (SIL OFL), self-hosted. Code written with help from an AI coding assistant (Claude); every analysis choice is described above and checked by the scripts listed.</p>
+        <p>Data: PhysioNet EEGMMIDB (ODC-By); BNCI Horizon 2020 / BCI Competition IV 2a. Electrode coordinates: MNE-Python standard_1005. Fonts: Geist and IBM Plex Mono (SIL OFL), self-hosted. Every analysis choice is described above and checked by the scripts listed.</p>
       </div>
     </div>
   </section>`;
